@@ -11,7 +11,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Single place that turns a Product entity into the DTO the storefront uses.
@@ -33,6 +38,71 @@ public class ProductMapper {
     private String imageBaseUrl;
 
     public ProductDTO toDTO(Product product) {
+        ProductDTO dto = baseDTO(product);
+
+        List<ProductVariant> variants =
+                variantRepository.findByProduct_ProductIdOrderBySortOrderAsc(product.getProductId());
+        dto.setVariants(toVariantDTOs(variants));
+
+        Double average = reviewRepository.averageRating(product.getProductId());
+        dto.setAvgRating(average == null ? 0.0 : Math.round(average * 10.0) / 10.0);
+        dto.setReviewCount(reviewRepository.countByProduct(product.getProductId()));
+
+        return dto;
+    }
+
+    /**
+     * Bulk version of {@link #toDTO(Product)} for list endpoints. Variants and
+     * rating summaries are fetched for the whole page in two queries instead of
+     * three per product, which keeps storefront pages fast against a remote DB.
+     */
+    public List<ProductDTO> toDTOs(List<Product> products) {
+        if (products == null || products.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<Long> productIds = products.stream()
+                .map(Product::getProductId)
+                .filter(id -> id != null)
+                .toList();
+
+        Map<Long, List<ProductVariantDTO>> variantsByProduct = new HashMap<>();
+        if (!productIds.isEmpty()) {
+            Map<Long, List<ProductVariant>> grouped = variantRepository
+                    .findByProduct_ProductIdInOrderBySortOrderAsc(productIds)
+                    .stream()
+                    .collect(Collectors.groupingBy(
+                            variant -> variant.getProduct().getProductId(),
+                            LinkedHashMap::new,
+                            Collectors.toList()));
+            grouped.forEach((productId, variants) ->
+                    variantsByProduct.put(productId, toVariantDTOs(variants)));
+        }
+
+        Map<Long, double[]> ratings = new HashMap<>();
+        if (!productIds.isEmpty()) {
+            for (Object[] row : reviewRepository.ratingSummary(productIds)) {
+                Long productId = ((Number) row[0]).longValue();
+                double average = row[1] == null ? 0.0 : ((Number) row[1]).doubleValue();
+                long count = row[2] == null ? 0L : ((Number) row[2]).longValue();
+                ratings.put(productId, new double[]{average, count});
+            }
+        }
+
+        List<ProductDTO> result = new ArrayList<>(products.size());
+        for (Product product : products) {
+            ProductDTO dto = baseDTO(product);
+            dto.setVariants(variantsByProduct.getOrDefault(product.getProductId(), new ArrayList<>()));
+
+            double[] rating = ratings.getOrDefault(product.getProductId(), new double[]{0.0, 0.0});
+            dto.setAvgRating(Math.round(rating[0] * 10.0) / 10.0);
+            dto.setReviewCount((long) rating[1]);
+            result.add(dto);
+        }
+        return result;
+    }
+
+    private ProductDTO baseDTO(Product product) {
         ProductDTO dto = modelMapper.map(product, ProductDTO.class);
         dto.setImage(constructImageUrl(product.getImage()));
 
@@ -40,19 +110,14 @@ public class ProductMapper {
             dto.setCategoryId(product.getCategory().getCategoryId());
             dto.setCategoryName(product.getCategory().getCategoryName());
         }
+        return dto;
+    }
 
-        List<ProductVariant> variants =
-                variantRepository.findByProduct_ProductIdOrderBySortOrderAsc(product.getProductId());
-        dto.setVariants(variants.stream()
+    private List<ProductVariantDTO> toVariantDTOs(List<ProductVariant> variants) {
+        return variants.stream()
                 .map(v -> new ProductVariantDTO(v.getVariantId(), v.getLabel(), v.getVariantType(),
                         v.getStock(), v.getExtraPrice(), v.getSortOrder()))
-                .toList());
-
-        Double average = reviewRepository.averageRating(product.getProductId());
-        dto.setAvgRating(average == null ? 0.0 : Math.round(average * 10.0) / 10.0);
-        dto.setReviewCount(reviewRepository.countByProduct(product.getProductId()));
-
-        return dto;
+                .toList();
     }
 
     public String constructImageUrl(String imageName) {

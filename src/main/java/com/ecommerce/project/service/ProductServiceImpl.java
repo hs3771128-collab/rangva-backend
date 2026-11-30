@@ -212,9 +212,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     private ProductResponse toResponse(Page<Product> pageProducts) {
-        List<ProductDTO> productDTOS = pageProducts.getContent().stream()
-                .map(productMapper::toDTO)
-                .toList();
+        List<ProductDTO> productDTOS = productMapper.toDTOs(pageProducts.getContent());
 
         ProductResponse productResponse = new ProductResponse();
         productResponse.setContent(productDTOS);
