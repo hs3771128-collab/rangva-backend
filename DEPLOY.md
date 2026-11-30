@@ -271,3 +271,10 @@ Yeh script backend (8080) start karta hai, frontend ko **same-origin mode** me b
 | Asli DB ka data | Payment gateway callbacks ke liye theek nahi |
 
 Permanent solution ke liye section 1–4 follow karein (Neon + Render + Netlify).
+
+---
+
+## OpenShift (current live backend)
+
+The live backend now runs on the Red Hat OpenShift Developer Sandbox.
+See [DEPLOY-OPENSHIFT.md](DEPLOY-OPENSHIFT.md) for the runbook (login, redeploy, limits).
