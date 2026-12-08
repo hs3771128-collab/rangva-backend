@@ -164,25 +164,29 @@ public class JwtUtils {
         return Keys.hmacShaKeyFor(bytes);
     }
     //Validate JTW Token
+    /**
+     * Invalid, malformed and expired tokens are ordinary client events (stale
+     * localStorage / expired login), so they are logged at debug level. The
+     * request-level 401 is logged once by AuthEntryPointJwt with its path.
+     */
     public boolean validateJwtToken(String authToken) {
         if (authToken == null || authToken.trim().isEmpty()) {
-            logger.error("JWT token is null or empty");
+            logger.debug("JWT token is null or empty");
             return false;
         }
         try {
-            System.out.println("validate");
             Jwts.parser()
                     .verifyWith((SecretKey) key())
                     .build().parseSignedClaims(authToken);
             return true;
         } catch (MalformedJwtException e) {
-            logger.error("Invalid JWT token: {}", e.getMessage());
+            logger.debug("Invalid JWT token: {}", e.getMessage());
         } catch (ExpiredJwtException e) {
-            logger.error("JWT token is expired: {}", e.getMessage());
+            logger.debug("JWT token is expired: {}", e.getMessage());
         } catch (UnsupportedJwtException e) {
-            logger.error("JWT token is unsupported: {}", e.getMessage());
+            logger.debug("JWT token is unsupported: {}", e.getMessage());
         } catch (IllegalArgumentException e) {
-            logger.error("JWT claims string is empty: {}", e.getMessage());
+            logger.debug("JWT claims string is empty: {}", e.getMessage());
         }
         return false;
     }
