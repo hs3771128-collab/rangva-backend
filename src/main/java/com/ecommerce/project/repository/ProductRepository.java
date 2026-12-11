@@ -20,6 +20,9 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     Page<Product> findByUser(User user, Pageable pageDetails);
 
+    /** Dashboard inventory alerts. */
+    long countByQuantityLessThanEqual(Integer threshold);
+
     /**
      * Bulk row delete. Deleting through the entity triggers cascades from the
      * product's eager cart-item collection and from Category/User collections,

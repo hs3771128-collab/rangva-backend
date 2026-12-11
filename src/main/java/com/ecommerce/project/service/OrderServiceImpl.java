@@ -57,6 +57,37 @@ public class OrderServiceImpl implements OrderService {
     @Autowired
     AuthUtil authUtil;
 
+    @Autowired
+    AuditLogService auditLogService;
+
+    /**
+     * Full order lifecycle the console may use. Terminal states cannot move
+     * backwards, and arbitrary values are rejected, so the UI (or a stale tab)
+     * cannot put an order into an unknown state.
+     */
+    private static final Set<String> KNOWN_STATUSES = Set.of(
+            "PLACED", "PENDING", "PENDING_PAYMENT", "PAYMENT_FAILED",
+            "CONFIRMED", "ACCEPTED", "PROCESSING", "PACKED",
+            "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED",
+            "CANCELLED", "CANCELED",
+            "RETURN_REQUESTED", "RETURNED", "REFUND_PENDING", "REFUNDED");
+
+    private static final Set<String> TERMINAL_STATUSES = Set.of(
+            "DELIVERED", "CANCELLED", "CANCELED", "REFUNDED");
+
+    private void validateTransition(String current, String target) {
+        String next = target == null ? "" : target.trim().toUpperCase(Locale.ROOT);
+        if (!KNOWN_STATUSES.contains(next)) {
+            throw new APIException("Invalid order status: " + target);
+        }
+
+        String now = current == null ? "" : current.trim().toUpperCase(Locale.ROOT);
+        if (TERMINAL_STATUSES.contains(now) && !now.equals(next)) {
+            throw new APIException(
+                    "Order already " + now + " hai — is status ko badla nahi ja sakta.");
+        }
+    }
+
     /** Nationwide delivery is free above this subtotal (PKR). */
     private static final double FREE_DELIVERY_THRESHOLD = 3000.0;
     private static final double DELIVERY_FEE = 199.0;
@@ -393,8 +424,12 @@ public class OrderServiceImpl implements OrderService {
     public OrderDTO updateOrder(Long orderId, String status) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order","orderId",orderId));
+        validateTransition(order.getOrderStatus(), status);
+        String previous = order.getOrderStatus();
         order.setOrderStatus(status);
         orderRepository.save(order);
+        auditLogService.record("ORDER_STATUS_UPDATED", "ORDER", orderId,
+                "Status [" + previous + "] -> [" + status + "]");
         return modelMapper.map(order, OrderDTO.class);
     }
 
@@ -444,8 +479,12 @@ public class OrderServiceImpl implements OrderService {
             throw new APIException("Yeh order aap ke products ka nahi hai.");
         }
 
+        validateTransition(order.getOrderStatus(), status);
+        String previous = order.getOrderStatus();
         order.setOrderStatus(status);
         orderRepository.save(order);
+        auditLogService.record("SELLER_ORDER_STATUS_UPDATED", "ORDER", orderId,
+                "Seller " + seller.getUserName() + ": [" + previous + "] -> [" + status + "]");
         return modelMapper.map(order, OrderDTO.class);
     }
 }

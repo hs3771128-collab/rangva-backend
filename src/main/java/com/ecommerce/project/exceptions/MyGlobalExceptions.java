@@ -41,6 +41,15 @@ public class MyGlobalExceptions {
         return new ResponseEntity<>(apiResponse, HttpStatus.BAD_REQUEST);
     }
 
+    /** Method-security failures should be a clean 403, not an HTML error page. */
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<APIResponse> accessDenied(
+            org.springframework.security.access.AccessDeniedException e) {
+        return new ResponseEntity<>(
+                new APIResponse("Is action ke liye Super Admin authority chahiye.", false),
+                HttpStatus.FORBIDDEN);
+    }
+
     /**
      * Hibernate validates entities on persist/update as well. Without this
      * handler that failure escapes to the /error page and the client sees a

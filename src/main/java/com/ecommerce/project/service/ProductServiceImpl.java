@@ -72,6 +72,9 @@ public class ProductServiceImpl implements ProductService {
     @Autowired
     private FileService fileService;
 
+    @Autowired
+    private AuditLogService auditLogService;
+
     @Value("${project.image}")
     private String path;
 
@@ -333,6 +336,9 @@ public class ProductServiceImpl implements ProductService {
         reviewRepository.deleteByProduct_ProductId(productId);
         productVariantRepository.deleteByProductId(productId);
         productRepository.deleteProductRow(productId);
+
+        auditLogService.record("PRODUCT_DELETED", "PRODUCT", productId,
+                "Deleted product " + dto.getProductName());
 
         return dto;
     }

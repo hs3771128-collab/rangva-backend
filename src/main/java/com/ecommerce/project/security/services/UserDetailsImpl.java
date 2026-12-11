@@ -24,13 +24,16 @@ public class UserDetailsImpl implements UserDetails {
 
     @JsonIgnore //password is not serialized by using this..
     private String password;
+    private boolean enabled = true;
     private Collection<? extends GrantedAuthority> authorities;
 
-    public UserDetailsImpl(Long id, String username, String email, String password, Collection<? extends GrantedAuthority> authorities) {
+    public UserDetailsImpl(Long id, String username, String email, String password,
+                           boolean enabled, Collection<? extends GrantedAuthority> authorities) {
         this.id = id;
         this.username = username;
         this.email = email;
         this.password = password;
+        this.enabled = enabled;
         this.authorities = authorities;
     }
 
@@ -39,11 +42,16 @@ public class UserDetailsImpl implements UserDetails {
                 .map(role -> new SimpleGrantedAuthority(role.getRoleName().name()))
                 .collect(Collectors.toList());
 
+        // A null flag comes from rows that existed before the "enabled" column
+        // was added; those accounts stay usable.
+        boolean enabled = user.getEnabled() == null || Boolean.TRUE.equals(user.getEnabled());
+
         return new UserDetailsImpl(
                 user.getUserId(),
                 user.getUserName(),
                 user.getEmail(),
                 user.getPassword(),
+                enabled,
                 authorities
         );
     }
@@ -80,7 +88,7 @@ public class UserDetailsImpl implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return UserDetails.super.isEnabled();
+        return enabled;
     }
     // Below what we are doing, We are basically adding the ability to compare the objects by id's
     @Override

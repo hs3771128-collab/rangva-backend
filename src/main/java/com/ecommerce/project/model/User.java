@@ -42,6 +42,14 @@ public class User {
     @Column(name = "password")
     private String password;
 
+    /**
+     * Account switch used by the Super Admin user-management screen. Existing
+     * rows added by the schema update read back as {@code null}; callers treat
+     * null as enabled so nobody is locked out by the migration.
+     */
+    @Column(name = "enabled")
+    private Boolean enabled = Boolean.TRUE;
+
     public User(String userName, String email, String password) {
         this.userName = userName;
         this.email = email;

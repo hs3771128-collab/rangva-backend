@@ -23,4 +23,23 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("SELECT u FROM User u JOIN u.roles r WHERE r.roleName = :role")
     Page<User> findByRoleName(@Param("role") AppRole role, Pageable pageable);
+
+    @Query("SELECT COUNT(DISTINCT u) FROM User u JOIN u.roles r WHERE r.roleName = :role")
+    long countByRole(@Param("role") AppRole role);
+
+    @Query("SELECT COUNT(DISTINCT u) FROM User u JOIN u.roles r "
+            + "WHERE r.roleName = :role AND (u.enabled IS NULL OR u.enabled = true)")
+    long countActiveByRole(@Param("role") AppRole role);
+
+    /**
+     * Super Admin user directory: optional free-text query (username/email)
+     * and optional role filter, with normal pagination + sorting.
+     */
+    @Query("SELECT u FROM User u WHERE "
+            + "(:q IS NULL OR :q = '' "
+            + "  OR LOWER(u.userName) LIKE :q OR LOWER(u.email) LIKE :q) "
+            + "AND (:role IS NULL OR EXISTS (SELECT r FROM u.roles r WHERE r.roleName = :role))")
+    Page<User> searchUsers(@Param("q") String q,
+                           @Param("role") AppRole role,
+                           Pageable pageable);
 }

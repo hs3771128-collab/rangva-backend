@@ -10,10 +10,24 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o")
     Double getTotalRevenue();
+
+    /** Revenue excluding cancelled orders, used by the Super Admin dashboard. */
+    @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o "
+            + "WHERE UPPER(o.orderStatus) NOT IN ('CANCELLED', 'CANCELED')")
+    Double getNetRevenue();
+
+    @Query("SELECT COUNT(o) FROM Order o WHERE UPPER(o.orderStatus) IN :statuses")
+    long countByStatusIn(@Param("statuses") Collection<String> statuses);
+
+    @Query("SELECT o FROM Order o WHERE LOWER(o.email) = LOWER(:email) "
+            + "ORDER BY o.orderId DESC")
+    Page<Order> findByEmailIgnoreCase(@Param("email") String email, Pageable pageable);
 
     /** Orders that contain at least one product belonging to this seller. */
     @Query("SELECT DISTINCT o FROM Order o JOIN o.orderItems oi WHERE oi.product.user = :user")
