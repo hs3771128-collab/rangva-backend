@@ -41,9 +41,13 @@ public class AuditLogService {
 
             String role = actor.getRoles().stream()
                     .map(r -> r.getRoleName().name())
-                    .sorted()
+                    .filter(name -> "ROLE_SUPER_ADMIN".equals(name))
                     .findFirst()
-                    .orElse("ROLE_USER");
+                    .orElseGet(() -> actor.getRoles().stream()
+                            .map(r -> r.getRoleName().name())
+                            .sorted()
+                            .findFirst()
+                            .orElse("ROLE_USER"));
 
             auditLogRepository.save(new AuditLog(
                     actor.getUserId(),
