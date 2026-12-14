@@ -16,12 +16,14 @@ import org.springframework.web.bind.annotation.*;
 /**
  * Super Admin user directory.
  *
- * Reads are available to the admin console; all mutations require the
- * platform-owner SUPER_ADMIN role (enforced centrally by @PreAuthorize +
- * the role hierarchy in WebSecurityConfig).
+ * The whole directory (reads included) belongs to the platform owner. A plain
+ * ADMIN cannot list accounts or their orders, let alone change roles. The
+ * class-level @PreAuthorize is backed by an explicit SUPER_ADMIN request
+ * matcher in WebSecurityConfig.
  */
 @RestController
 @RequestMapping("/api/admin/users")
+@PreAuthorize("hasRole('SUPER_ADMIN')")
 public class AdminUserController {
 
     @Autowired

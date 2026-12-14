@@ -8,14 +8,19 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Read-only audit trail for the console. Rows are never edited here. */
+/**
+ * Read-only audit trail for the platform owner. Rows are never edited here,
+ * and a normal ADMIN cannot read the trail at all.
+ */
 @RestController
 @RequestMapping("/api/admin/audit-logs")
+@PreAuthorize("hasRole('SUPER_ADMIN')")
 public class AuditLogController {
 
     @Autowired

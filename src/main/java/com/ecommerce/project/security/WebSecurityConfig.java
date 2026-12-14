@@ -121,6 +121,16 @@ public class WebSecurityConfig {
                                 .requestMatchers("/", "/health", "/favicon.ico").permitAll()
                                 .requestMatchers("/v3/api-docs/**").permitAll()
                                 .requestMatchers("/h2-console/**").permitAll()
+                                // Super Admin only: identity, finance and the audit
+                                // trail. A normal ADMIN can run the store but must
+                                // never touch accounts, refunds or history.
+                                .requestMatchers(
+                                        "/api/admin/users", "/api/admin/users/**",
+                                        "/api/admin/payments", "/api/admin/payments/**",
+                                        "/api/admin/audit-logs", "/api/admin/audit-logs/**")
+                                        .hasRole("SUPER_ADMIN")
+                                // Operational admin console (catalogue, orders,
+                                // sellers, reviews, reports) is shared.
                                 .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                                 .requestMatchers("/api/seller/**").hasAnyRole("ADMIN", "SUPER_ADMIN", "SELLER")
                                 //.requestMatchers("/api/admin/**").permitAll()

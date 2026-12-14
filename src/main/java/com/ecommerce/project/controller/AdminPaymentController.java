@@ -9,9 +9,15 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-/** Payment / COD reconciliation for the platform owner. */
+/**
+ * Payment / COD reconciliation for the platform owner.
+ *
+ * Finance is Super Admin only: a normal ADMIN does not even get read access to
+ * customer payment rows.
+ */
 @RestController
 @RequestMapping("/api/admin/payments")
+@PreAuthorize("hasRole('SUPER_ADMIN')")
 public class AdminPaymentController {
 
     @Autowired
